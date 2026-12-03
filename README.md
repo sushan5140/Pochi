@@ -22,6 +22,17 @@ Open the downloaded `Pochi-Portable-0.1.0-x64.exe` directly. There is no setup p
 
 **Important:** These are early, **unsigned Windows preview** builds. Windows SmartScreen or antivirus software may show an unknown-publisher warning. Only run files you trust; check that the download comes from this GitHub repository and verify against [the release's SHA-256 checksums](https://github.com/sushan5140/Pochi/releases/tag/v0.1.0-preview.1) if you want extra assurance. This is not yet a fully desktop-tested stable release.
 
+### Verify your download (optional)
+
+Before running either executable, open PowerShell in the folder containing your download and run the appropriate command:
+
+```powershell
+Get-FileHash .\Pochi-Setup-0.1.0-x64.exe -Algorithm SHA256
+Get-FileHash .\Pochi-Portable-0.1.0-x64.exe -Algorithm SHA256
+```
+
+Compare the `Hash` value with the matching filename's SHA-256 checksum on the [preview release page](https://github.com/sushan5140/Pochi/releases/tag/v0.1.0-preview.1). If the values differ, do not run the file. A matching checksum verifies file integrity against the published checksum; it does not replace a trusted publisher signature or guarantee that the application is safe.
+
 **Do not use GitHub's green “Code → Download ZIP” button or the automatic “Source code (ZIP)” links.** Those contain development files, not an installable Pochi app.
 
 [See the Windows preview release and all download files](https://github.com/sushan5140/Pochi/releases/tag/v0.1.0-preview.1).
