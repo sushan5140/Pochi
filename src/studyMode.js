@@ -17,7 +17,7 @@
 
 const MAX_LABEL_LENGTH = 120; // sane cap against a pathological paste, not a real limit
 
-function createStudyMode() {
+function createStudyMode({ now = () => performance.now() } = {}) {
   let studyActive = false;
   let studyStartedAt = 0;
 
@@ -28,7 +28,7 @@ function createStudyMode() {
   function startStudy() {
     if (studyActive) return false;
     studyActive = true;
-    studyStartedAt = Date.now();
+    studyStartedAt = now();
     return true;
   }
 
@@ -36,7 +36,7 @@ function createStudyMode() {
   // was active — callers use null to decide there's nothing to record.
   function endStudy() {
     if (!studyActive) return null;
-    const elapsedMs = Date.now() - studyStartedAt;
+    const elapsedMs = now() - studyStartedAt;
     studyActive = false;
     studyStartedAt = 0;
     return elapsedMs;
@@ -45,7 +45,7 @@ function createStudyMode() {
   function getStudySnapshot() {
     return {
       active: studyActive,
-      elapsedMs: studyActive ? Date.now() - studyStartedAt : 0
+      elapsedMs: studyActive ? now() - studyStartedAt : 0
     };
   }
 
@@ -54,7 +54,7 @@ function createStudyMode() {
     const trimmed = String(label || '').trim();
     if (!trimmed) return false; // an unlabeled project session isn't meaningful to store
     projectActive = true;
-    projectStartedAt = Date.now();
+    projectStartedAt = now();
     projectLabel = trimmed.slice(0, MAX_LABEL_LENGTH);
     return true;
   }
@@ -63,7 +63,7 @@ function createStudyMode() {
   // if nothing was active.
   function endProject() {
     if (!projectActive) return null;
-    const elapsedMs = Date.now() - projectStartedAt;
+    const elapsedMs = now() - projectStartedAt;
     const label = projectLabel;
     projectActive = false;
     projectStartedAt = 0;
@@ -75,7 +75,7 @@ function createStudyMode() {
     return {
       active: projectActive,
       label: projectLabel,
-      elapsedMs: projectActive ? Date.now() - projectStartedAt : 0
+      elapsedMs: projectActive ? now() - projectStartedAt : 0
     };
   }
 
