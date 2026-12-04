@@ -132,6 +132,8 @@ function createMiniGame({ sendUpdate, screen, spriteSize, canContinue, onEnded }
 
   function onRoundExpired() {
     if (!active || !roundActive) return;
+    if (!canContinue()) { stop(false); return; }
+    if (Date.now() >= sessionEndAt) { stop(true); return; }
     roundActive = false;
     const expression = Math.random() < 0.5 ? 'judging' : 'smug';
     sendUpdate({ state: 'minigame_miss', pose: 'arms_crossed', expression, dialogue: null });
@@ -143,6 +145,8 @@ function createMiniGame({ sendUpdate, screen, spriteSize, canContinue, onEnded }
   // main.js doesn't need the return value for anything.
   function handleClick() {
     if (!active || !roundActive) return false;
+    if (!canContinue()) { stop(false); return false; }
+    if (Date.now() >= sessionEndAt) { stop(true); return false; }
     roundActive = false;
     clearTimeout(roundTimer);
     score++;
