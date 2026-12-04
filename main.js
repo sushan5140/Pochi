@@ -78,8 +78,8 @@ let pendingArrival = null;
 const awareness = createAppAwareness({
   onChange: (snap) => {
     if (!snap.available) return;
-    const where = snap.raw ? `${snap.raw.name} — ${snap.raw.title}` : 'n/a';
-    console.log(`[awareness] ${snap.category} (${where})`);
+    // Window titles can contain private document names or URLs. Log only the category.
+    console.log(`[awareness] ${snap.category}`);
   }
 });
 
