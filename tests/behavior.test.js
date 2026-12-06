@@ -33,7 +33,7 @@ test('project rejects blank labels and truncates oversized labels', () => {
   assert.equal(study.startProject('replacement'), false);
 });
 
-function miniHarness() {
+function miniHarness(workArea = { x: 0, y: 0, width: 800, height: 600 }) {
   let now = 0;
   let allowed = true;
   let id = 0;
@@ -50,7 +50,7 @@ function miniHarness() {
   vm.runInContext(fs.readFileSync(path.join(__dirname, '../src/miniGame.js'), 'utf8'), context);
   const game = module.exports.createMiniGame({
     sendUpdate: (update) => updates.push(update),
-    screen: { getPrimaryDisplay: () => ({ workArea: { x: 0, y: 0, width: 800, height: 600 } }) },
+    screen: { getPrimaryDisplay: () => ({ workArea }) },
     spriteSize: 144,
     canContinue: () => allowed,
     onEnded: (normal, score) => ended.push([normal, score])
@@ -141,4 +141,25 @@ test('audio reminder deduplication is category-scoped and resets on resolution',
   assert.equal(audio.pickIfNew('battery', 'low', ['alarm']), null);
   audio.resetCategory('battery');
   assert.deepEqual(audio.pickIfNew('battery', 'low', ['alarm']), ['alarm']);
+});
+
+test('mini-game spawn fits narrow work areas without overflowing the sprite', () => {
+  const area = { x: -220, y: 30, width: 150, height: 160 };
+  const h = miniHarness(area);
+  assert.equal(h.game.start(), true);
+  const { x, y } = h.updates[0].place;
+  assert.equal(x, area.x + 3);
+  assert.equal(y, area.y + 8);
+  assert.ok(x + 144 <= area.x + area.width);
+  assert.ok(y + 144 <= area.y + area.height);
+  h.game.cancel();
+});
+
+test('mini-game anchors oversized sprites at the available work area origin', () => {
+  const area = { x: -100, y: 50, width: 100, height: 100 };
+  const h = miniHarness(area);
+  h.game.start();
+  assert.equal(h.updates[0].place.x, area.x);
+  assert.equal(h.updates[0].place.y, area.y);
+  h.game.cancel();
 });
