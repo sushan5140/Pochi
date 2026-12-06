@@ -79,13 +79,16 @@ function createMiniGame({ sendUpdate, screen, spriteSize, canContinue, onEnded }
 
   function randomPosition() {
     const area = screen.getPrimaryDisplay().workArea;
-    const minX = area.x + 24;
-    const maxX = area.x + area.width - spriteSize - 24;
-    const minY = area.y + 24;
-    const maxY = area.y + area.height - spriteSize - 24;
+    // Shrink the desired margin when the available work area is narrow.
+    // If the sprite cannot fit at all, keep its origin inside the work area.
+    function pickAxis(origin, extent) {
+      const travel = Math.max(0, extent - spriteSize);
+      const margin = Math.min(24, travel / 2);
+      return origin + margin + Math.random() * (travel - 2 * margin);
+    }
     return {
-      x: minX + Math.random() * Math.max(1, maxX - minX),
-      y: minY + Math.random() * Math.max(1, maxY - minY)
+      x: pickAxis(area.x, area.width),
+      y: pickAxis(area.y, area.height)
     };
   }
 
