@@ -1,0 +1,30 @@
+{
+  "bones": 13,
+  "vertices": 153068,
+  "triangles": 306132,
+  "originalPaintAndCoordinatesExact": true,
+  "sourceCoordinateHash": "f95f956831292128c197a28e00fd420a4f09d5911da5a45ff0d183658f66bbe3",
+  "sourcePaintHash": "0627c21e33b9f9a42c1797ae66df28f4ce60ffba01eb211fe8b7467f37c89a74",
+  "expressionLayers": {
+    "happy": "0627c21e33b9f9a42c1797ae66df28f4ce60ffba01eb211fe8b7467f37c89a74",
+    "smug": "7a419fed8cae3cf1f9e1df2633c2252014b11eaacf0828964de18bfac2abed1b",
+    "angry": "3dbd027bd38fef80f5125e0e21ee6491bd425767bfba9b7e6916b52db4e6cef6",
+    "tired": "7d360c501c063a4daeeb930635e4917ac4715ecd5719ed44b2111cf993aea7eb",
+    "laughing": "39471a3f01dda9db77423db24d97975a67c892af5640488fed19ff5945b93bf3",
+    "judging": "1f39fa71fe4e34e663a6c2853f535f4b4329f7538f589114616e979cc8ec280e",
+    "worried": "13b2df084d0ab5aa7cd357da2e261d8b53446b19dc74fefc4e46316d3441f0f4",
+    "sleepy": "31cde0f325a7cf303fb1d3d346ecd4eaaaaed56ce8d5bd50358ff0431966baa1"
+  },
+  "maxWeightSumError": 8.940882594288269e-07,
+  "clips": 36,
+  "keyframes": 106,
+  "maxAnkleErrorModelUnits": 2.9311180115287883e-06,
+  "maxPlantedSoleDriftModelUnits": 3.553926944732666e-06,
+  "maxRigidHeadDeviationModelUnits": 2.6065078611026138e-06,
+  "maxAuthoredHeadingErrorRadians": 5.147762336399353e-07,
+  "plantedAnkleStepResidualPxAtAuthoredHeading": 1.0909091024302626e-05,
+  "legacyStrideApproximationResidualPxPerStepOnNewProjection": 1.4990756975226598,
+  "maxFrameHoldDisplacementPx": 3.7090909481048686,
+  "maxHeadingQuantizationDegrees": 11.25,
+  "maxLateralMismatchPerPixel": 0.19509032201612825
+}

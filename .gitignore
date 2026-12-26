@@ -45,3 +45,7 @@ $RECYCLE.BIN/
 .vscode/
 .idea/
 *.swp
+
+# Generated from packs by tools/restore-sprites.cjs
+assets/model-sprites/*.webp
+assets/model-sprites-v2/*.webp

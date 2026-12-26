@@ -6,8 +6,10 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "test": "node --test tests/locomotion.test.js tests/behavior.test.js",
-    "check": "node --check main.js && node --check preload.js && node --check renderer/renderer.js && npm test"
+    "test": "node --test tests/locomotion.test.js tests/behavior.test.js tests/model-sprites.test.js tests/model-sprites-v2.test.js",
+    "check": "node --check main.js && node --check preload.js && node --check renderer/renderer.js && node --check renderer/modelSprites.js && node --check renderer/modelSpritesV2.js && npm test",
+    "pretest": "node tools/restore-sprites.cjs",
+    "prestart": "node tools/restore-sprites.cjs"
   },
   "dependencies": {
     "active-win": "^8.2.1",

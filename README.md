@@ -93,3 +93,13 @@ The GitHub Actions workflow in `.github/workflows/renderer-regression.yml` runs 
 Keep changes focused, add a regression case for motion or renderer behavior changes, and run `npm run check` before opening a pull request. When changing desktop interaction, complete relevant manual checks in [the M1 checklist](docs/M1-RELEASE-CHECKLIST.md).
 
 See [the build brief](BUILD_BRIEF.md) for the prototype's goals and [the state priority audit](PRIORITY_AUDIT.md) for behavior rules.
+
+## Pochi P2.1 + P2.2 preview
+
+This preview branch uses the original 555 new animation frames and 105 earlier frames. The source artwork and editable Blender projects remain private. The prestart and pretest scripts restore the WebP files from the bundled packs offline.
+
+- `npm start`: unchanged original 2D companion.
+- `npm start -- --pochi-3d`: unchanged verified Alpha 1 experiment.
+- `npm start -- --pochi-3d-v2`: new experimental 3D locomotion and full-body pose library.
+
+Use the existing dependencies or install them from the lockfile with `npm ci` on your Windows machine. Keep the extracted candidate in a separate folder. Run `npm run check` first. The preview still needs a Windows desktop smoke test. The public installer above is the earlier version.

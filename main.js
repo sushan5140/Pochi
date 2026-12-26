@@ -708,7 +708,14 @@ function createWindow() {
   try { win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true }); } catch (_) {}
   win.setIgnoreMouseEvents(true, { forward: true });
 
-  win.loadFile(path.join(__dirname, 'renderer', 'index.html'));
+  const overlayFile = path.join(__dirname, 'renderer', 'index.html');
+  if (process.argv.includes('--pochi-3d-v2')) {
+    win.loadFile(overlayFile, { query: { skin: 'model-v2' } });
+  } else if (process.argv.includes('--pochi-3d')) {
+    win.loadFile(overlayFile, { query: { skin: 'model' } });
+  } else {
+    win.loadFile(overlayFile);
+  }
 
   win.once('ready-to-show', () => {
     win.show();

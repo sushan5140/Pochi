@@ -166,6 +166,11 @@ const sim = {
   throwBounces: 0,
   turning: false,
   heading: 0,
+  modelHeading: Math.PI / 2,
+  modelPhase: 0,
+  modelStartDistance: 0,
+  modelSettleTime: 0,
+  modelArrivalPhase: 0,
   turnTarget: 0,
   distanceWalked: 0,
   walkSet: 'side',
@@ -197,6 +202,22 @@ let loopRunning = false;
 let idleTimer = null;
 let lastFrameTime = performance.now();
 
+const modelV2 = window.location?.search === '?skin=model-v2' && !!window.PochiModelSpritesV2;
+const modelReady = () => { render(performance.now()); scheduleIdleRefresh(); };
+const modelSprites = modelV2
+  ? window.PochiModelSpritesV2.create(window.Image, modelReady)
+  : window.location?.search === '?skin=model' && window.PochiModelSprites
+    ? window.PochiModelSprites.create(window.Image, modelReady) : null;
+
+if (modelSprites) {
+  sprite.addEventListener('error', () => {
+    if (!modelSprites.owns(lastSrc)) return;
+    modelSprites.disable();
+    render(performance.now());
+    scheduleIdleRefresh();
+  });
+}
+
 function assetPath(kind, name) {
   return `../assets/${kind}/${name}.png`;
 }
@@ -205,6 +226,7 @@ function assetPath(kind, name) {
 // mostly-vertical diagonal still reads as front/back. Only updated while
 // moving, so her facing persists sensibly once she stops.
 function updateViewSet(ux, uy) {
+  sim.modelHeading = Math.atan2(uy, ux);
   if (Math.abs(uy) > Math.abs(ux)) {
     sim.walkSet = uy < 0 ? 'back' : 'front';
   } else {
@@ -314,6 +336,15 @@ function stopMoving(reachedTarget) {
   sim.currentSpeed = 0;
   sim.turning = false;
   sim.distanceWalked = 0;
+  if (modelV2 && modelSprites.ready() && reachedTarget && sim.modelStartDistance >= window.PochiModelSpritesV2.START_PX && !reducedMotion()) {
+    sim.modelArrivalPhase = sim.modelPhase;
+    sim.modelSettleTime = window.PochiModelSpritesV2.SETTLE_S;
+    ensureLoop();
+  } else {
+    sim.modelSettleTime = 0;
+  }
+  sim.modelStartDistance = 0;
+  sim.modelPhase = 0;
   window.pochi.settled({ x: sim.x, y: sim.y, reachedTarget });
 }
 
@@ -413,6 +444,32 @@ function idlePosture(now) {
   };
 }
 
+function modelV2State(now) {
+  return {
+    heading: sim.modelHeading, moving: sim.moving, turning: sim.turning,
+    phase: sim.modelPhase, jumpY: sim.jumpY, jumpVelocity: sim.jumpVelocity,
+    landing: sim.landingTime, reduce: reducedMotion(), now,
+    pose: latest.pose, expression: latest.expression, state: latest.state, gait: latest.gait,
+    dragging, gliding: sim.gliding, startDistance: sim.modelStartDistance,
+    settleRemaining: sim.modelSettleTime, arrivalPhase: sim.modelArrivalPhase,
+    debugExpression: now < debugUntil ? DEBUG_EXPRESSIONS[debugIndex] : null
+  };
+}
+
+function renderedModelFrame(now) {
+  if (modelV2) return modelSprites.frame(modelV2State(now));
+  if (!modelSprites || now < debugUntil || dragging || sim.gliding) return null;
+  const standing = latest.state === 'idle' && !latest.pose;
+  const walking = latest.state === 'walking' && latest.gait !== 'sleepy' &&
+    (!latest.pose || latest.pose === 'walking');
+  if (!standing && !walking) return null;
+  return modelSprites.frame({
+    heading: sim.modelHeading, moving: sim.moving, turning: sim.turning,
+    phase: sim.modelPhase, jumpY: sim.jumpY, jumpVelocity: sim.jumpVelocity,
+    landing: sim.landingTime, reduce: reducedMotion(), now
+  });
+}
+
 function render(now) {
   const transform = `translate3d(${sim.x.toFixed(2)}px, ${(sim.y + sim.jumpY).toFixed(2)}px, 0)`;
   if (transform !== lastTransform) {
@@ -420,7 +477,8 @@ function render(now) {
     lastTransform = transform;
   }
 
-  const src = spriteSrcFor(now);
+  const modelFrame = renderedModelFrame(now);
+  const src = modelFrame ? modelFrame.src : spriteSrcFor(now);
   if (src !== lastSrc) {
     sprite.src = src;
     lastSrc = src;
@@ -428,14 +486,14 @@ function render(now) {
 
   // Flip is listed last so it resolves first, leaving the bob/sway translate
   // in unmirrored screen space rather than being flipped along with her.
-  const flip = (sim.walkSet === 'side' && sim.facingLeft) ? 'scaleX(-1)' : '';
-  const gait = gaitOffset();
+  const flip = (modelFrame ? modelFrame.flip : sim.walkSet === 'side' && sim.facingLeft) ? 'scaleX(-1)' : '';
+  const gait = modelFrame ? { x: 0, y: 0 } : gaitOffset();
   const landing = landingScale();
-  const recovery = sim.landingTime > 0
+  const recovery = sim.landingTime > 0 && !(modelV2 && modelFrame)
     ? `scale(${landing.x.toFixed(4)}, ${landing.y.toFixed(4)})` : '';
-  const breath = breathingScale(now);
-  const micro = idleMicroMotion(now);
-  const posture = idlePosture(now);
+  const breath = modelFrame ? 1 : breathingScale(now);
+  const micro = modelFrame ? { blink: 1, glance: 0 } : idleMicroMotion(now);
+  const posture = modelFrame ? { shift: 0, tilt: 0 } : idlePosture(now);
   const breathe = breath !== 1 ? `scaleY(${breath.toFixed(4)})` : '';
   const glance = micro.glance ? `translateX(${micro.glance.toFixed(3)}px)` : '';
   const blink = micro.blink !== 1 ? `scaleY(${micro.blink.toFixed(4)})` : '';
@@ -457,7 +515,7 @@ function render(now) {
 // compositor redraw the whole screen 60x a second even when she's stood
 // still — which is most of the time, and cost ~26% of a core.
 function isAnimating() {
-  return sim.moving || sim.gliding || sim.jumpVelocity !== 0 || sim.jumpY !== 0 || sim.landingTime > 0 || dragging || performance.now() < debugUntil;
+  return sim.moving || sim.gliding || sim.jumpVelocity !== 0 || sim.jumpY !== 0 || sim.landingTime > 0 || (modelV2 && sim.modelSettleTime > 0) || dragging || performance.now() < debugUntil;
 }
 
 function ensureLoop() {
@@ -506,6 +564,7 @@ function loop(now) {
           sim.heading = sim.turnTarget;
           faceHeading(sim.heading);
           sim.turning = false;
+          if (modelV2) { sim.modelStartDistance = 0; sim.modelPhase = 0; }
         }
       }
     } else {
@@ -519,7 +578,7 @@ function loop(now) {
     } else {
       // Braking envelope: v^2 <= 2*a*distance. This makes arrival gentle
       // while retaining the existing max normal/sleepy speeds.
-      const safeSpeed = Math.min(sim.cruiseSpeed, Math.sqrt(2 * WALK_BRAKE_PX_S2 * remaining));
+      const safeSpeed = Math.min(sim.cruiseSpeed * (modelV2 ? modelSprites.speedFactor(Math.atan2(dy, dx)) : 1), Math.sqrt(2 * WALK_BRAKE_PX_S2 * remaining));
       const rate = safeSpeed < sim.currentSpeed ? WALK_BRAKE_PX_S2 : WALK_ACCEL_PX_S2;
       const delta = rate * dt;
       const nextSpeed = sim.currentSpeed + Math.max(-delta, Math.min(delta, safeSpeed - sim.currentSpeed));
@@ -533,6 +592,13 @@ function loop(now) {
       sim.distanceWalked += step;
       sim.heading = Math.atan2(uy, ux);
       updateViewSet(ux, uy);
+      if (modelV2 && modelSprites.ready()) {
+        const startPx = window.PochiModelSpritesV2.START_PX;
+        const prior = sim.modelStartDistance;
+        sim.modelStartDistance += step;
+        const gaitStep = Math.max(0, sim.modelStartDistance - startPx) - Math.max(0, prior - startPx);
+        sim.modelPhase = modelSprites.advance(sim.modelPhase, sim.modelHeading, gaitStep);
+      } else if (modelSprites) sim.modelPhase = modelSprites.advance(sim.modelPhase, sim.modelHeading, step);
 
       if (step >= remaining || remaining - step < 0.5) {
         sim.x = sim.targetX;
@@ -546,6 +612,7 @@ function loop(now) {
   if (!dragging) updateJump(dt);
   if (sim.gliding) updateGlide(dt);
   if (sim.landingTime > 0) sim.landingTime = Math.max(0, sim.landingTime - dt);
+  if (modelV2 && sim.modelSettleTime > 0) sim.modelSettleTime = Math.max(0, sim.modelSettleTime - dt);
   render(now);
 
   if (isAnimating()) {
@@ -565,11 +632,22 @@ function scheduleIdleRefresh() {
   idleTimer = null;
   if (isAnimating()) return;
   const now = performance.now();
+  if (modelV2 && modelSprites.ready()) {
+    const delay = modelSprites.idleDelay(modelV2State(now));
+    if (delay === null) return;
+    idleTimer = setTimeout(() => {
+      if (isAnimating()) return;
+      render(performance.now()); scheduleIdleRefresh();
+    }, Math.max(16, delay));
+    return;
+  }
   const breathing = latest.state === 'idle' && !reducedMotion();
   if (!breathing && !latest.pose) return;
   const nextBoundary = (Math.floor(now / IDLE_ALTERNATE_MS) + 1) * IDLE_ALTERNATE_MS;
+  const modelIdleDelay = breathing && renderedModelFrame(now) ? modelSprites.idleDelay(now) : null;
+  const breathInterval = modelIdleDelay ?? BREATH_SAMPLE_MS;
   const delay = breathing
-    ? Math.min(BREATH_SAMPLE_MS, latest.pose ? nextBoundary - now : BREATH_SAMPLE_MS)
+    ? Math.min(breathInterval, latest.pose ? nextBoundary - now : breathInterval)
     : nextBoundary - now;
   idleTimer = setTimeout(() => {
     if (isAnimating()) return;
@@ -638,6 +716,9 @@ function applyState(data) {
       render(performance.now());
       scheduleIdleRefresh();
       return;
+    }
+    if (modelV2 && !sim.moving) {
+      sim.modelStartDistance = 0; sim.modelPhase = 0; sim.modelSettleTime = 0;
     }
     if (sim.moving) {
       const desiredHeading = Math.atan2(dy, dx);
